@@ -78,6 +78,10 @@ resource "aws_autoscaling_group" "app" {
   health_check_type         = "ELB"
   health_check_grace_period = 180
 
+  lifecycle {
+    ignore_changes = [desired_capacity]
+  }
+
   launch_template {
     id      = aws_launch_template.app.id
     version = aws_launch_template.app.latest_version
@@ -99,9 +103,10 @@ resource "aws_autoscaling_group" "app" {
 
 # ---------- CPU target tracking ----------
 resource "aws_autoscaling_policy" "cpu" {
-  name                   = "${var.project_name}-cpu-target"
-  autoscaling_group_name = aws_autoscaling_group.app.name
-  policy_type            = "TargetTrackingScaling"
+  name                      = "${var.project_name}-cpu-target"
+  autoscaling_group_name    = aws_autoscaling_group.app.name
+  policy_type               = "TargetTrackingScaling"
+  estimated_instance_warmup = 180
 
   target_tracking_configuration {
     predefined_metric_specification {

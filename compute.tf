@@ -46,6 +46,10 @@ resource "aws_launch_template" "app" {
     http_tokens   = "required"
   }
 
+  monitoring {
+    enabled = true
+  }
+
   user_data = base64encode(replace(<<-EOF
     #!/bin/bash
     dnf install -y httpd

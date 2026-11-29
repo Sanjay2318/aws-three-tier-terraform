@@ -36,3 +36,27 @@ module "alb" {
   app_port          = var.app_port
   common_tags       = local.common_tags
 }
+
+module "database" {
+  source = "./modules/database"
+
+  project_name          = var.project_name
+  private_db_subnet_ids = module.network.private_db_subnet_ids
+  db_sg_id              = module.security.db_sg_id
+  common_tags           = local.common_tags
+}
+
+module "compute" {
+  source = "./modules/compute"
+
+  project_name           = var.project_name
+  instance_type          = var.instance_type
+  asg_min                = var.asg_min
+  asg_desired            = var.asg_desired
+  asg_max                = var.asg_max
+  private_app_subnet_ids = module.network.private_app_subnet_ids
+  app_sg_id              = module.security.app_sg_id
+  target_group_arn       = module.alb.target_group_arn
+  db_secret_arn          = module.database.secret_arn
+  common_tags            = local.common_tags
+}

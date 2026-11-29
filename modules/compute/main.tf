@@ -16,7 +16,7 @@ resource "aws_iam_role" "app" {
     }]
   })
 
-  tags = local.common_tags
+  tags = var.common_tags
 }
 
 resource "aws_iam_role_policy_attachment" "ssm" {
@@ -29,6 +29,21 @@ resource "aws_iam_instance_profile" "app" {
   role = aws_iam_role.app.name
 }
 
+# Let the app servers read the DB password from Secrets Manager
+resource "aws_iam_role_policy" "read_db_secret" {
+  name = "${var.project_name}-read-db-secret"
+  role = aws_iam_role.app.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = var.db_secret_arn
+    }]
+  })
+}
+
 # ---------- Launch template ----------
 resource "aws_launch_template" "app" {
   name_prefix   = "${var.project_name}-lt-"
@@ -39,7 +54,7 @@ resource "aws_launch_template" "app" {
     name = aws_iam_instance_profile.app.name
   }
 
-  vpc_security_group_ids = [module.security.app_sg_id]
+  vpc_security_group_ids = [var.app_sg_id]
 
   metadata_options {
     http_endpoint = "enabled"
@@ -63,7 +78,7 @@ resource "aws_launch_template" "app" {
 
   tag_specifications {
     resource_type = "instance"
-    tags          = merge(local.common_tags, { Name = "${var.project_name}-app" })
+    tags          = merge(var.common_tags, { Name = "${var.project_name}-app" })
   }
 }
 
@@ -73,14 +88,10 @@ resource "aws_autoscaling_group" "app" {
   min_size                  = var.asg_min
   desired_capacity          = var.asg_desired
   max_size                  = var.asg_max
-  vpc_zone_identifier       = module.network.private_app_subnet_ids
-  target_group_arns         = [module.alb.target_group_arn]
+  vpc_zone_identifier       = var.private_app_subnet_ids
+  target_group_arns         = [var.target_group_arn]
   health_check_type         = "ELB"
   health_check_grace_period = 180
-
-  lifecycle {
-    ignore_changes = [desired_capacity]
-  }
 
   launch_template {
     id      = aws_launch_template.app.id
@@ -92,6 +103,11 @@ resource "aws_autoscaling_group" "app" {
     preferences {
       min_healthy_percentage = 50
     }
+  }
+
+  # The autoscaler owns the headcount, so Terraform must not reset it
+  lifecycle {
+    ignore_changes = [desired_capacity]
   }
 
   tag {

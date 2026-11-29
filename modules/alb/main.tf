@@ -2,19 +2,19 @@ resource "aws_lb" "main" {
   name               = "${var.project_name}-alb"
   load_balancer_type = "application"
   internal           = false
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = aws_subnet.public[*].id
+  security_groups    = [var.security_group_id]
+  subnets            = var.public_subnet_ids
 
   enable_deletion_protection = false
 
-  tags = merge(local.common_tags, { Name = "${var.project_name}-alb" })
+  tags = merge(var.common_tags, { Name = "${var.project_name}-alb" })
 }
 
 resource "aws_lb_target_group" "app" {
   name        = "${var.project_name}-tg"
   port        = var.app_port
   protocol    = "HTTP"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = var.vpc_id
   target_type = "instance"
 
   deregistration_delay = 30
@@ -29,7 +29,7 @@ resource "aws_lb_target_group" "app" {
     unhealthy_threshold = 3
   }
 
-  tags = merge(local.common_tags, { Name = "${var.project_name}-tg" })
+  tags = merge(var.common_tags, { Name = "${var.project_name}-tg" })
 }
 
 resource "aws_lb_listener" "http" {

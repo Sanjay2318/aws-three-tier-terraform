@@ -2,25 +2,25 @@
 resource "aws_security_group" "alb" {
   name        = "${var.project_name}-alb-sg"
   description = "Load balancer: HTTP from the internet"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = var.vpc_id
 
-  tags = merge(local.common_tags, { Name = "${var.project_name}-alb-sg" })
+  tags = merge(var.common_tags, { Name = "${var.project_name}-alb-sg" })
 }
 
 resource "aws_security_group" "app" {
   name        = "${var.project_name}-app-sg"
   description = "App servers: traffic from the load balancer only"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = var.vpc_id
 
-  tags = merge(local.common_tags, { Name = "${var.project_name}-app-sg" })
+  tags = merge(var.common_tags, { Name = "${var.project_name}-app-sg" })
 }
 
 resource "aws_security_group" "db" {
   name        = "${var.project_name}-db-sg"
   description = "Database: MySQL from the app tier only"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = var.vpc_id
 
-  tags = merge(local.common_tags, { Name = "${var.project_name}-db-sg" })
+  tags = merge(var.common_tags, { Name = "${var.project_name}-db-sg" })
 }
 
 # ---------- ALB rules ----------

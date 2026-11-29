@@ -39,7 +39,7 @@ resource "aws_launch_template" "app" {
     name = aws_iam_instance_profile.app.name
   }
 
-  vpc_security_group_ids = [aws_security_group.app.id]
+  vpc_security_group_ids = [module.security.app_sg_id]
 
   metadata_options {
     http_endpoint = "enabled"
@@ -73,8 +73,8 @@ resource "aws_autoscaling_group" "app" {
   min_size                  = var.asg_min
   desired_capacity          = var.asg_desired
   max_size                  = var.asg_max
-  vpc_zone_identifier       = aws_subnet.private_app[*].id
-  target_group_arns         = [aws_lb_target_group.app.arn]
+  vpc_zone_identifier       = module.network.private_app_subnet_ids
+  target_group_arns         = [module.alb.target_group_arn]
   health_check_type         = "ELB"
   health_check_grace_period = 180
 

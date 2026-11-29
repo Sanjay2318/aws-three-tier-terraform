@@ -36,3 +36,24 @@ variable "db_port" {
   type        = number
   default     = 3306
 }
+
+variable "instance_type" {
+  description = "EC2 size for the app servers"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "asg_min" {
+  type    = number
+  default = 2
+}
+
+variable "asg_desired" {
+  type    = number
+  default = 2
+}
+
+variable "asg_max" {
+  type    = number
+  default = 4
+}

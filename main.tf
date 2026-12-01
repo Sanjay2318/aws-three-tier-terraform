@@ -35,6 +35,7 @@ module "alb" {
   security_group_id = module.security.alb_sg_id
   app_port          = var.app_port
   common_tags       = local.common_tags
+  health_check_path = "/health"
 }
 
 module "database" {
@@ -59,4 +60,6 @@ module "compute" {
   target_group_arn       = module.alb.target_group_arn
   db_secret_arn          = module.database.secret_arn
   common_tags            = local.common_tags
+  app_port               = var.app_port
+  db_endpoint            = module.database.endpoint
 }

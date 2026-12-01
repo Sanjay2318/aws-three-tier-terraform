@@ -25,3 +25,9 @@ variable "common_tags" {
   type    = map(string)
   default = {}
 }
+
+variable "health_check_path" {
+  description = "Path the load balancer requests to check a server is alive"
+  type        = string
+  default     = "/"
+}

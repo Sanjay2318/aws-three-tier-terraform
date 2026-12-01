@@ -1,4 +1,5 @@
 # ---------- Latest Amazon Linux 2023 AMI ----------
+data "aws_region" "current" {}
 data "aws_ssm_parameter" "al2023" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
@@ -65,16 +66,14 @@ resource "aws_launch_template" "app" {
     enabled = true
   }
 
-  user_data = base64encode(replace(<<-EOF
-    #!/bin/bash
-    dnf install -y httpd
-    TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
-    INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
-    AZ=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)
-    echo "<h1>Three-tier app</h1><p>Instance: $INSTANCE_ID</p><p>AZ: $AZ</p>" > /var/www/html/index.html
-    systemctl enable --now httpd
-  EOF
-  , "\r", ""))
+  user_data = base64gzip(replace(templatefile("${path.module}/user_data.sh.tftpl", {
+    app_py        = file("${path.module}/app/app.py")
+    index_html    = file("${path.module}/app/templates/index.html")
+    db_host       = var.db_endpoint
+    db_secret_arn = var.db_secret_arn
+    aws_region    = data.aws_region.current.region
+    app_port      = var.app_port
+  }), "\r", ""))
 
   tag_specifications {
     resource_type = "instance"
@@ -91,7 +90,7 @@ resource "aws_autoscaling_group" "app" {
   vpc_zone_identifier       = var.private_app_subnet_ids
   target_group_arns         = [var.target_group_arn]
   health_check_type         = "ELB"
-  health_check_grace_period = 180
+  health_check_grace_period = 300
 
   launch_template {
     id      = aws_launch_template.app.id

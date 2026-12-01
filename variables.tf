@@ -28,7 +28,7 @@ variable "private_db_subnet_cidrs" {
 variable "app_port" {
   description = "Port the application listens on"
   type        = number
-  default     = 80
+  default     = 8080
 }
 
 variable "db_port" {

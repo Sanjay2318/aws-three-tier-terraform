@@ -42,3 +42,13 @@ variable "common_tags" {
   type    = map(string)
   default = {}
 }
+
+variable "app_port" {
+  description = "Port the app listens on"
+  type        = number
+}
+
+variable "db_endpoint" {
+  description = "Private address of the database"
+  type        = string
+}

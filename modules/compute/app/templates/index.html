@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three-Tier on AWS</title>
+  <style>
+    :root{--bg:#f3f5fa;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--accent-soft:#dbeafe;--ok:#15803d;--ok-soft:#dcfce7;--bad:#b91c1c;--bad-soft:#fee2e2;--c0:#2563eb;--c1:#7c3aed}
+    @media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--text:#e5e9f2;--muted:#93a0b8;--line:#24324b;--accent:#60a5fa;--accent-soft:#172a4d;--ok:#4ade80;--ok-soft:#12351f;--bad:#f87171;--bad-soft:#3b1518;--c0:#60a5fa;--c1:#a78bfa}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+    .wrap{max-width:980px;margin:0 auto;padding:40px 20px 56px}
+    header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+    h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+    .sub{margin:0;color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;background:var(--ok-soft);color:var(--ok)}
+    .pill.bad{background:var(--bad-soft);color:var(--bad)}
+    .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+    .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:32px 0}
+    .node{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+    .node.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .node:not(:last-child)::after{content:"\2192";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px}
+    .tier{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+    .node strong{display:block;font-size:17px;word-break:break-all}
+    .node small{color:var(--muted)}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+    h2{margin:0 0 12px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+    .big{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+    .note{margin:6px 0 0;font-size:13px;color:var(--muted)}
+    .zone{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+    .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+    .fill{height:100%;border-radius:99px;background:var(--c0);transition:width .4s}
+    .fill.c1{background:var(--c1)}
+    .zone b{text-align:right}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+    td{padding:9px 10px;border-bottom:1px solid var(--line)}
+    tr:last-child td{border-bottom:0}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+    .explain{margin:20px 0 14px;color:var(--muted);font-size:14px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);background:var(--card)}
+    .err{margin:20px 0 0;padding:12px 16px;border-radius:10px;background:var(--bad-soft);color:var(--bad);font-size:14px}
+    @media (max-width:760px){.flow,.cards{grid-template-columns:1fr}.flow{gap:14px}.node:not(:last-child)::after{display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Three-Tier Architecture on AWS</h1>
+        <p class="sub">Terraform &middot; Application Load Balancer &middot; Auto Scaling &middot; Amazon RDS</p>
+      </div>
+      {% if error %}
+        <span class="pill bad"><span class="dot"></span>Database unreachable</span>
+      {% else %}
+        <span class="pill"><span class="dot"></span>All tiers healthy</span>
+      {% endif %}
+    </header>
+
+    {% if error %}
+      <p class="err">The app server is up but could not reach the database ({{ error }}). The page keeps retrying.</p>
+    {% endif %}
+
+    <section class="flow">
+      <div class="node">
+        <span class="tier">Tier 1 &middot; Web</span>
+        <strong>Load Balancer</strong>
+        <small>Public subnets &middot; 2 AZs</small>
+      </div>
+      <div class="node active">
+        <span class="tier">Tier 2 &middot; App &middot; served this request</span>
+        <strong>{{ me.instance_id }}</strong>
+        <small>{{ me.az }} &middot; private subnet</small>
+      </div>
+      <div class="node">
+        <span class="tier">Tier 3 &middot; Data</span>
+        <strong>Amazon RDS</strong>
+        <small>MySQL &middot; encrypted &middot; isolated</small>
+      </div>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <h2>Total requests</h2>
+        <div class="big" id="total">&ndash;</div>
+        <p class="note">Stored in Amazon RDS</p>
+      </div>
+      <div class="card">
+        <h2>Servers seen</h2>
+        <div class="big" id="servers">&ndash;</div>
+        <p class="note">Unique instances that served a request</p>
+      </div>
+      <div class="card">
+        <h2>Requests by zone</h2>
+        <div id="zones"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Latest requests (UTC)</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Served by</th><th>Zone</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+    </section>
+
+    <p class="explain">Every page load is a real request: one of the app servers handles it, records it in the RDS database, and reads the numbers above back from it. Reload a few times and the server and zone change while the counter keeps climbing. The servers are stateless; the state lives in the database. Numbers refresh every 5 seconds.</p>
+
+    <div class="chips">
+      <span class="chip">Terraform</span>
+      <span class="chip">VPC</span>
+      <span class="chip">Application Load Balancer</span>
+      <span class="chip">EC2 Auto Scaling</span>
+      <span class="chip">RDS MySQL</span>
+      <span class="chip">Secrets Manager</span>
+      <span class="chip">IAM</span>
+      <span class="chip">CloudWatch</span>
+    </div>
+  </div>
+
+  <script id="initial" type="application/json">{{ stats|tojson }}</script>
+  <script>
+    (function () {
+      function esc(text) {
+        var d = document.createElement("div");
+        d.textContent = text;
+        return d.innerHTML;
+      }
+      function render(s) {
+        document.getElementById("total").textContent = s.total;
+        document.getElementById("servers").textContent = s.servers;
+        var max = Math.max.apply(null, s.by_az.map(function (z) { return z.hits; }).concat([1]));
+        document.getElementById("zones").innerHTML = s.by_az.map(function (z, i) {
+          return '<div class="zone"><span>' + esc(z.az) + '</span><div class="bar"><div class="fill c' + (i % 2) + '" style="width:' + Math.round(z.hits * 100 / max) + '%"></div></div><b>' + z.hits + '</b></div>';
+        }).join("");
+        document.getElementById("recent").innerHTML = s.recent.map(function (r) {
+          return '<tr><td>' + esc(r.at) + '</td><td><code>' + esc(r.instance_id) + '</code></td><td>' + esc(r.az) + '</td></tr>';
+        }).join("");
+      }
+      var first = JSON.parse(document.getElementById("initial").textContent);
+      if (first) { render(first); }
+      setInterval(function () {
+        fetch("/api/stats")
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d.ok) { render(d.stats); } })
+          .catch(function () {});
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>
